@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>台股申購日報 表三・自建評分</title>
+<style>
+:root {
+  --bg: #f6f7f9; --card: #ffffff; --fg: #1d2129; --muted: #667085; --line: #e3e6ea;
+  --head-bg: #eef2f7; --hover: #f3f6fb; --accent: #1f5fbf;
+  --green: #137a3a; --orange: #b35c00; --red: #c0392b; --grey: #6b7280;
+  --green-bg: #e3f5e9; --orange-bg: #fff0dc; --red-bg: #fde7e5; --grey-bg: #eceef1;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1115; --card: #171a21; --fg: #e6e8ec; --muted: #9aa3b2; --line: #2a2f3a;
+    --head-bg: #1f2430; --hover: #1d222c; --accent: #7fb0ff;
+    --green: #5ddea0; --orange: #ffb454; --red: #ff8a80; --grey: #9ca3af;
+    --green-bg: #143524; --orange-bg: #3a2a12; --red-bg: #3d1a1a; --grey-bg: #262a33;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-size: 15px; line-height: 1.5;
+}
+main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 32px; }
+header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 14px; }
+h1 { font-size: 22px; margin: 0; }
+.switcher { display: flex; align-items: center; gap: 6px; }
+.switcher label { color: var(--muted); }
+select {
+  font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--line);
+  border-radius: 6px; padding: 4px 8px;
+}
+h2 { font-size: 17px; margin: 18px 0 8px; }
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; width: fit-content; max-width: 100%; }
+table { border-collapse: collapse; width: max-content; background: var(--card); }
+th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; white-space: nowrap; }
+th { background: var(--head-bg); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.wrap { white-space: normal; max-width: 360px; min-width: 200px; overflow-wrap: anywhere; }
+.t-green { color: var(--green); } .t-orange { color: var(--orange); } .t-red { color: var(--red); } .t-grey { color: var(--grey); }
+button.aux {
+  font: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px; color: var(--accent);
+}
+button.aux.active { background: var(--head-bg); border-radius: 4px; }
+.detail {
+  margin-top: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+  background: var(--card); width: fit-content; max-width: 100%;
+}
+.detail[hidden] { display: none; }
+.detail-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+.detail-head h3 { margin: 0; font-size: 16px; }
+.detail-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 600; }
+.pill.t-green { background: var(--green-bg); } .pill.t-orange { background: var(--orange-bg); }
+.pill.t-red { background: var(--red-bg); } .pill.t-grey, .pill.none { background: var(--grey-bg); color: var(--grey); }
+td.score { text-align: center; font-weight: 600; }
+td.score.t-green { background: var(--green-bg); } td.score.t-orange { background: var(--orange-bg); }
+td.score.t-red { background: var(--red-bg); } td.score.t-grey { background: var(--grey-bg); }
+.detail td.wrap-data { white-space: normal; max-width: 380px; min-width: 180px; overflow-wrap: anywhere; }
+.detail td.wrap-note { white-space: normal; max-width: 320px; min-width: 140px; overflow-wrap: anywhere; }
+button.close {
+  font: inherit; color: var(--fg); background: var(--head-bg); border: 1px solid var(--line);
+  border-radius: 6px; padding: 2px 12px; cursor: pointer;
+}
+.sum { color: var(--muted); margin: 10px 0 4px; }
+.trace-title { font-weight: 600; color: var(--muted); margin: 12px 0 4px; }
+ul.trace { margin: 0; padding-left: 1.3em; }
+footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+footer div { margin: 2px 0; }
+@media (max-width: 600px) {
+  main { padding: 14px 10px 24px; }
+  h1 { font-size: 19px; }
+  th, td { padding: 5px 8px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>台股申購日報 表三・自建評分</h1>
+    <div class="switcher">
+      <label for="dateSel">日期</label>
+      <select id="dateSel"></select>
+    </div>
+  </header>
+
+  <section>
+    <h2 id="tableTitle">表三　自建評分</h2>
+    <div class="scroll">
+      <table id="t3">
+        <thead>
+          <tr>
+            <th>代號名稱</th><th>最後建議</th><th class="num">報酬率</th><th class="num">輔助得分率</th><th>扣分項</th><th>紅旗</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="detail" id="detail" hidden aria-live="polite"></section>
+
+  <footer>
+    <div id="footDate"></div>
+    <div>僅供個人參考，非投資建議</div>
+    <div>產生時間：2026/12/10 21:10（台北時間）</div>
+  </footer>
+</main>
+
+<script type="application/json" id="reportData">[{"date":"2026-12-10","label":"2026/12/10","weekday":"週四","rows":[{"stock":"7872 登豐","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 36.05 元（12/10 11:14 興櫃成交），價差 +17,100 元，報酬率 +90.24%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"得標加權均價 23.48 ÷ 實際承銷價 18.88 − 1 = +24.36%","score":2,"max":2,"note":"證交所競拍表，2026/12/09 開標"},{"no":3,"name":"競拍超額倍數","value":"合格投標 11,406 張 ÷ 競拍 2,028 張 = 5.62 倍","score":2,"max":2,"note":"證交所競拍表"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 607 張 ÷ 興櫃近 20 日日均量 50.9 張 = 11.9 天","score":null,"max":2,"note":"日均量 \u003c 100 張，只列參考、不計分"},{"no":5,"name":"預估中籤率","value":"申購尚未截止（今天 14:00 截止），網站的暫計中籤率不採用","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"營業利益 −5.6%；EPS +56%（前三季 1.92，去年同期 1.23）","score":0,"max":2,"note":"取較低者評分；EPS 增長主要來自業外（營業利益是衰退）。去年同期數字取自股票幸運抽作者 AI 頁；今年前三季取自櫃買財報。"},{"no":7,"name":"本益比 vs 同業","value":"申購價 18.88 ÷ 前三季 EPS 1.92 = 9.8 倍；同業中位數 16.5（力智 28.1、茂達 16.5、致新 14.4）","score":2,"max":2,"note":"不高於同業中位數；作者 12/9 發文的同業前三季 P/E 表"},{"no":8,"name":"股利紀錄","value":"連續配息 2 年（113、114 年度），114 年度現金股利 1.5 元、配發率 66%（配發總額 0.5 億 ÷ 淨利 0.7 億）；殖利率 1.5 ÷ 申購價 18.88 = 7.9%","score":1,"max":2,"note":"連續 1～2 年得 1 分；與作者「連續 2 年、合計 2.5 元」一致"},{"no":9,"name":"財務體質","value":"負債比 17.12%（負債 125 百萬 ÷ 資產 730 百萬，115 年第 3 季）；近 3 年（112～114 年度）EPS 0.12／1.39／2.26，無虧損","score":2,"max":2,"note":"櫃買興櫃財報（t187ap07）；近 3 年損益來自公開說明書／MoneyDJ／toalpha 等"},{"no":10,"name":"興櫃走勢","value":"現價 36.05 ÷ 近 20 日成交均價 34.52 − 1 = +4.42%","score":2,"max":2,"note":"均價＝成交金額÷成交股數，11/12～12/9"}],"trace":["基準級別：報酬率 +90.24% → 值得抽（強）；報酬率 ≥ 30% 標「強」","輔助得分率 11/14（78.6%），≥ 70% → 不調整","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級；與輔助得分率 \u003c 40% 擇一，不重複降）","作者決定：參加 → 不調整","最後建議：🟢 值得抽（強）"],"suggestion":"🟢 值得抽（強）","returnRate":"+90.24%","auxScore":"11/14（78.6%）","deductions":"扣2分：第 6 項，營業利益 −5.6%，EPS +56% 主要來自業外；扣1分：第 8 項，股利只連續 2 年","redFlags":"無"},{"stock":"6599 普達系統","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 33.8 元（12/10 12:01 興櫃成交），價差 +8,230 元，報酬率 +32.19%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"尚未開標","score":null,"max":2,"note":"尚未開始申購；競拍 12/11～12/15 投標、12/17 開標，不計分"},{"no":3,"name":"競拍超額倍數","value":"尚未開標","score":null,"max":2,"note":"尚未開始申購；競拍 12/11～12/15 投標、12/17 開標，不計分"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 615 張 ÷ 興櫃近 20 日日均量 8.8 張 = 70.2 天","score":null,"max":2,"note":"日均量 \u003c 100 張，只列參考、不計分；\u003c 50 張，興櫃價不可靠"},{"no":5,"name":"預估中籤率","value":"尚未開始申購","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"營業利益 −28.3%；EPS −36.8%（前三季 1.22）","score":0,"max":2,"note":"取較低者評分；衰退得 0 分。去年同期數字取自 MoneyDJ；今年前三季取自櫃買財報。"},{"no":7,"name":"本益比 vs 同業","value":"申購價 25.5 ÷ 前三季 EPS 1.22 = 20.9 倍；同業中位數 20.7（伍豐 32.2、虹堡 24.5、飛捷 12.3、精聯 16.9）","score":1,"max":2,"note":"高於中位數但未超過 1.5 倍；同業 P/E＝Yahoo 今日盤中價 ÷ 櫃買／證交所 115 年前三季 EPS（各同業最後成交時間 12:06～12:22）"},{"no":8,"name":"股利紀錄","value":"連續配息 10 年（105～114 年度），114 年度現金股利 2.1 元、配發率 80%；殖利率 2.1 ÷ 申購價 25.5 = 8.2%","score":2,"max":2,"note":"連續 ≥ 3 年且配發率 ≤ 100%"},{"no":9,"name":"財務體質","value":"負債比 32.28%（負債 272 百萬 ÷ 資產 843 百萬，115 年第 3 季）；近 3 年（112～114 年度）稅後淨利 0.2／0.6／0.5 億，無虧損","score":2,"max":2,"note":"櫃買興櫃財報（t187ap07）；近 3 年損益來自公開說明書／MoneyDJ／toalpha 等"},{"no":10,"name":"興櫃走勢","value":"現價 33.8 ÷ 近 20 日成交均價 32.68 − 1 = +3.42%","score":2,"max":2,"note":"均價＝成交金額÷成交股數，11/12～12/9"}],"trace":["基準級別：報酬率 +32.19% → 值得抽（強）；報酬率 ≥ 30% 標「強」","輔助得分率 7/10（70.0%），≥ 70% → 不調整","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級；與輔助得分率 \u003c 40% 擇一，不重複降）","作者決定：尚無評論 → 不調整","最後建議：🟢 值得抽（強）"],"suggestion":"🟢 值得抽（強）","returnRate":"+32.19%","auxScore":"7/10（70.0%）","deductions":"扣2分：第 6 項，營業利益 −28.3%、EPS −36.8%；扣1分：第 7 項，本益比 20.9，高於同業中位數 20.7","redFlags":"無"},{"stock":"7843 英柏得","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 50.2 元（12/10 12:20 興櫃成交），價差 +11,040 元，報酬率 +28.19%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"得標加權均價 39.09 ÷ 實際承銷價 39.09 − 1 = 0.00%","score":1,"max":2,"note":"證交所競拍表，2026/12/09 開標；得標加權均價等於承銷價"},{"no":3,"name":"競拍超額倍數","value":"合格投標 5,321 張 ÷ 競拍 2,254 張 = 2.36 倍","score":1,"max":2,"note":"證交所競拍表"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 563 張 ÷ 興櫃近 20 日日均量 55.1 張 = 10.2 天","score":null,"max":2,"note":"日均量 \u003c 100 張，只列參考、不計分"},{"no":5,"name":"預估中籤率","value":"申購尚未截止（今天 14:00 截止），網站的暫計中籤率不採用","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"營業利益 331,845 千 ÷ 去年同期 10,214 千 − 1 = +3,149%；EPS −0.21 → 8.21（去年同期虧損轉盈）","score":2,"max":2,"note":"去年同期 EPS 為負，改以營業利益判斷並註明低基期；MoneyDJ 115 年第 3 季損益表（本期累計 vs 去年同期累計）"},{"no":7,"name":"本益比 vs 同業","value":"申購價 39.09 ÷ 前三季 EPS 8.21 = 4.8 倍；同業創見 3.5、宜鼎 3、宇瞻 2.8（作者表）","score":null,"max":2,"note":"同業本益比都低於 8（同業失真），不計分"},{"no":8,"name":"股利紀錄","value":"連續配息 2 年（113、114 年度各 0.5 元），114 年度配發率 98%；殖利率 0.5 ÷ 申購價 39.09 = 1.3%","score":1,"max":2,"note":"連續 1～2 年得 1 分；與作者「連續 2 年、合計 1 元」一致"},{"no":9,"name":"財務體質","value":"負債比 25.56%（負債 280 百萬 ÷ 資產 1,095 百萬，115 年第 3 季）；近 3 年（112～114 年度）EPS 2.14／1.81／0.53，無虧損","score":2,"max":2,"note":"櫃買興櫃財報（t187ap07）；近 3 年損益來自公開說明書／MoneyDJ／toalpha 等"},{"no":10,"name":"興櫃走勢","value":"現價 50.2 ÷ 近 20 日成交均價 62.08 − 1 = −19.14%","score":0,"max":2,"note":"均價＝成交金額÷成交股數，11/12～12/9"}],"trace":["基準級別：報酬率 +28.19% → 值得抽（一般）；報酬率 10～30% 標「一般」","輔助得分率 7/12（58.3%），40～69% → 不調整（扣分項列在表三）","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級；與輔助得分率 \u003c 40% 擇一，不重複降）","作者決定：不參加 → 再降一級","最後建議：🟠 可考慮"],"suggestion":"🟠 可考慮","returnRate":"+28.19%","auxScore":"7/12（58.3%）","deductions":"扣2分：第 10 項，現價比 20 日均價低 19.14%；扣1分：第 2 項，得標加權均價等於承銷價（溢價 0%）；第 3 項，超額認購 2.36 倍；第 8 項，股利只連續 2 年","redFlags":"無"},{"stock":"7801 華芸科技","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 58 元（12/10 12:10 興櫃成交），價差 +12,730 元，報酬率 +28.12%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"得標加權均價 46.86 ÷ 實際承銷價 45.2 − 1 = +3.67%","score":2,"max":2,"note":"證交所競拍表，2026/12/09 開標"},{"no":3,"name":"競拍超額倍數","value":"合格投標 4,703 張 ÷ 競拍 1,700 張 = 2.77 倍","score":1,"max":2,"note":"證交所競拍表"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 525 張 ÷ 興櫃近 20 日日均量 64.1 張 = 8.2 天","score":null,"max":2,"note":"日均量 \u003c 100 張，只列參考、不計分"},{"no":5,"name":"預估中籤率","value":"申購尚未截止（今天 14:00 截止），網站的暫計中籤率不採用","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"EPS −61.5%（前三季 1.82，去年同期 4.73）；營業利益 −62.2%","score":0,"max":2,"note":"取較低者評分；衰退得 0 分。去年同期營業利益取自 MoneyDJ。"},{"no":7,"name":"本益比 vs 同業","value":"申購價 45.2 ÷ 前三季 EPS 1.82 = 24.8 倍；同業中位數 16.5（大綜 16.5、營邦 23.7、威聯通 13.8）","score":0,"max":2,"note":"超過中位數 1.5 倍或絕對值 \u003e 40 倍，得 0 分（24.84 ÷ 16.5 = 1.505 倍）；作者 12/9 發文的 NAS 同業前三季 P/E 表"},{"no":8,"name":"股利紀錄","value":"連續配息 3 年（112～114 年度，現金 5.5／5.9／6.0 元），114 年度配發率 89%；殖利率 6.0 ÷ 申購價 45.2 = 13.3%","score":2,"max":2,"note":"連續 ≥ 3 年且配發率 ≤ 100%；與作者「連續 3 年」一致"},{"no":9,"name":"財務體質","value":"負債比 31.54%（負債 125 百萬 ÷ 資產 395 百萬，115 年第 3 季）；近 3 年（112～114 年度）稅後淨利 1.0／1.2／1.2 億，無虧損","score":2,"max":2,"note":"櫃買興櫃財報（t187ap07）；近 3 年損益來自公開說明書／MoneyDJ／toalpha 等"},{"no":10,"name":"興櫃走勢","value":"現價 58 ÷ 近 20 日成交均價 62.50 − 1 = −7.20%","score":1,"max":2,"note":"均價＝成交金額÷成交股數，11/12～12/9"}],"trace":["基準級別：報酬率 +28.12% → 值得抽（一般）；報酬率 10～30% 標「一般」","輔助得分率 8/14（57.1%），40～69% → 不調整（扣分項列在表三）","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級；與輔助得分率 \u003c 40% 擇一，不重複降）","作者決定：不參加 → 再降一級","最後建議：🟠 可考慮"],"suggestion":"🟠 可考慮","returnRate":"+28.12%","auxScore":"8/14（57.1%）","deductions":"扣2分：第 6 項，EPS −61.5%、營業利益 −62.2%；第 7 項，本益比 24.8，高於同業中位數 16.5 的 1.5 倍；扣1分：第 3 項，超額認購 2.77 倍；第 10 項，現價比 20 日均價低 7.20%","redFlags":"無"},{"stock":"7901 大大寬頻","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 67.8 元（12/10 11:03 興櫃成交），價差 +14,560 元，報酬率 +27.35%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"得標加權均價 53.17 ÷ 實際承銷價 53.17 − 1 = 0.00%","score":1,"max":2,"note":"證交所競拍表，2026/12/09 開標；得標加權均價等於承銷價"},{"no":3,"name":"競拍超額倍數","value":"合格投標 9,909 張 ÷ 競拍 4,320 張 = 2.29 倍","score":1,"max":2,"note":"證交所競拍表"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 1,380 張 ÷ 興櫃近 20 日日均量 167.1 張 = 8.3 天","score":1,"max":2,"note":"興櫃歷史行情 11/12～12/9"},{"no":5,"name":"預估中籤率","value":"申購尚未截止（今天 14:00 截止），網站的暫計中籤率不採用","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"營業利益 +4.1%；歸屬母公司綜合損益 +22.5%；報表 EPS 由去年同期 9.23 降到 3.74","score":1,"max":2,"note":"EPS 下降推算是股數增加造成（未確認），沿用營業利益評分；0～20% 得 1 分。去年同期取自 MoneyDJ。"},{"no":7,"name":"本益比 vs 同業","value":"申購價 53.17 ÷ 前三季 EPS 3.74 = 14.2 倍；同業中位數 28（是方 28、台數科 18.3、中華電 39.3）","score":2,"max":2,"note":"不高於同業中位數；作者 12/9 發文的同業前三季 P/E 表"},{"no":8,"name":"股利紀錄","value":"僅連續配息 1 年：114 年下半年度現金股利 3.8 元（配發率 87%：配發總額 2.3 億 ÷ 淨利 2.6 億），114 年上半年度未配；殖利率 3.8 ÷ 申購價 53.17 = 7.1%","score":1,"max":2,"note":"連續 1～2 年得 1 分。只有 1 年配息（作者只寫「今年發放現金股利 3.8 元」）"},{"no":9,"name":"財務體質","value":"負債比 11.90%（負債 372 百萬 ÷ 資產 3,122 百萬，115 年第 3 季）；近 3 年（112～114 年度）稅後淨利 2.20／2.31／2.63 億，無虧損","score":2,"max":2,"note":"櫃買興櫃財報（t187ap07）；近 3 年損益來自公開說明書／MoneyDJ／toalpha 等"},{"no":10,"name":"興櫃走勢","value":"現價 67.8 ÷ 近 20 日成交均價 70.23 − 1 = −3.46%","score":1,"max":2,"note":"均價＝成交金額÷成交股數，11/12～12/9"}],"trace":["基準級別：報酬率 +27.35% → 值得抽（一般）；報酬率 10～30% 標「一般」","輔助得分率 10/16（62.5%），40～69% → 不調整（扣分項列在表三）","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級；與輔助得分率 \u003c 40% 擇一，不重複降）","作者決定：參加 → 不調整","最後建議：🟢 值得抽（一般）"],"suggestion":"🟢 值得抽（一般）","returnRate":"+27.35%","auxScore":"10/16（62.5%）","deductions":"扣1分：第 2 項，得標加權均價等於承銷價（溢價 0%）；第 3 項，超額認購 2.29 倍；第 4 項，承銷量約 8.3 天興櫃量；第 6 項，營業利益只成長 4.1%；第 8 項，股利只連續 1 年（114 下半年度）；第 10 項，現價比 20 日均價低 3.46%","redFlags":"無"},{"stock":"4565 宏偉","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 91.5 元（12/10 12:02 興櫃成交），價差 +19,430 元，報酬率 +26.96%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"得標加權均價 73.77 ÷ 實際承銷價 72 − 1 = +2.46%","score":1,"max":2,"note":"證交所競拍表，2026/12/09 開標"},{"no":3,"name":"競拍超額倍數","value":"合格投標 22,536 張 ÷ 競拍 5,617 張 = 4.01 倍","score":2,"max":2,"note":"證交所競拍表"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 1,449 張 ÷ 興櫃近 20 日日均量 122.8 張 = 11.8 天","score":1,"max":2,"note":"興櫃歷史行情 11/12～12/9"},{"no":5,"name":"預估中籤率","value":"申購尚未截止（今天 14:00 截止），網站的暫計中籤率不採用","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"營業利益 +40.0%；EPS +72.6%（前三季 8.39）","score":2,"max":2,"note":"取較低者評分；成長 ≥ 20% 得 2 分。去年同期數字取自 MoneyDJ。"},{"no":7,"name":"本益比 vs 同業","value":"申購價 72 ÷ 前三季 EPS 8.39 = 8.6 倍；同業中位數 48（崇友 17.6、高僑 96.6、盟立 48.0）","score":2,"max":2,"note":"不高於同業中位數；作者 12/9 發文的同業前三季 P/E 表"},{"no":8,"name":"股利紀錄","value":"連續配息 10 年（105～114 年度），114 年度現金股利 6.0 元、配發率 87%；殖利率 6.0 ÷ 申購價 72 = 8.3%","score":2,"max":2,"note":"連續 ≥ 3 年且配發率 ≤ 100%；與作者「連續 10 年」一致"},{"no":9,"name":"財務體質","value":"負債比 43.01%（負債 1,734 百萬 ÷ 資產 4,032 百萬，115 年第 3 季）；近 3 年（112～114 年度）稅後淨利 3.7／4.9／4.3 億，無虧損","score":2,"max":2,"note":"櫃買興櫃財報（t187ap07）；近 3 年損益來自公開說明書／MoneyDJ／toalpha 等"},{"no":10,"name":"興櫃走勢","value":"現價 91.5 ÷ 近 20 日成交均價 101.69 − 1 = −10.02%","score":0,"max":2,"note":"均價＝成交金額÷成交股數，11/12～12/9"}],"trace":["基準級別：報酬率 +26.96% → 值得抽（一般）；報酬率 10～30% 標「一般」","輔助得分率 12/16（75.0%），≥ 70% → 不調整","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級；與輔助得分率 \u003c 40% 擇一，不重複降）","作者決定：參加 → 不調整","最後建議：🟢 值得抽（一般）"],"suggestion":"🟢 值得抽（一般）","returnRate":"+26.96%","auxScore":"12/16（75.0%）","deductions":"扣2分：第 10 項，現價比 20 日均價低 10.02%；扣1分：第 2 項，競拍溢價 +2.46%；第 4 項，承銷量約 11.8 天興櫃量","redFlags":"無"},{"stock":"7762 吉晟生","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 44.95 元（12/10 11:44 興櫃成交），價差 +8,480 元，報酬率 +23.25%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"尚未開標","score":null,"max":2,"note":"尚未開始申購；競拍 12/11～12/15 投標、12/17 開標，不計分"},{"no":3,"name":"競拍超額倍數","value":"尚未開標","score":null,"max":2,"note":"尚未開始申購；競拍 12/11～12/15 投標、12/17 開標，不計分"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 1,314 張 ÷ 興櫃近 20 日日均量 103.9 張 = 12.6 天","score":1,"max":2,"note":"興櫃歷史行情 11/12～12/9"},{"no":5,"name":"預估中籤率","value":"尚未開始申購","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"營業利益 +186%；EPS +168%（前三季 0.59）","score":2,"max":2,"note":"低基期；業外收入 1,983 萬元多於本業營業利益 1,400 萬元，EPS 增長主要來自業外。去年同期取自 MoneyDJ；今年前三季取自櫃買財報。"},{"no":7,"name":"本益比 vs 同業","value":"申購價 36.4 ÷ 前三季 EPS 0.59 = 61.7 倍","score":0,"max":2,"note":"絕對值超過 40 倍得 0 分（本益比 \u003e 40）"},{"no":8,"name":"股利紀錄","value":"連續 3 年：112 年度 0.2 元（資本公積配息）、113 年度現金 0.1 元＋股票 0.15 元（盈餘配息）、114 年度現金 0.25 元＋股票 0.15 元（盈餘配息）；114 年度配發率 57%；殖利率 0.25 ÷ 申購價 36.4 = 0.7%","score":2,"max":2,"note":"連續 ≥ 3 年且配發率 ≤ 100%，得 2 分。依使用者規則，資本公積配息計入連續年數並標明"},{"no":9,"name":"財務體質","value":"負債比 12.72%（負債 173 百萬 ÷ 資產 1,363 百萬，115 年第 3 季）；近 3 年（112～114 年度）EPS 0.31／0.36／0.46，無虧損","score":2,"max":2,"note":"櫃買興櫃財報（t187ap07）；近 3 年損益來自公開說明書／MoneyDJ／toalpha 等"},{"no":10,"name":"興櫃走勢","value":"現價 44.95 ÷ 近 20 日成交均價 47.57 − 1 = −5.51%","score":1,"max":2,"note":"均價＝成交金額÷成交股數，11/12～12/9"}],"trace":["基準級別：報酬率 +23.25% → 值得抽（一般）；報酬率 10～30% 標「一般」","輔助得分率 8/12（66.7%），40～69% → 不調整（扣分項列在表三）","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級；與輔助得分率 \u003c 40% 擇一，不重複降）","作者決定：尚無評論 → 不調整","最後建議：🟢 值得抽（一般）"],"suggestion":"🟢 值得抽（一般）","returnRate":"+23.25%","auxScore":"8/12（66.7%）","deductions":"扣2分：第 7 項，本益比 61.7，超過 40；扣1分：第 4 項，承銷量約 12.6 天興櫃量；第 10 項，現價比 20 日均價低 5.51%（第 6 項得滿分，但是低基期，獲利多來自業外）","redFlags":"無"},{"stock":"7881 科明","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 61 元（12/10 11:38 興櫃成交），價差 +10,930 元，報酬率 +21.83%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"尚未開標","score":null,"max":2,"note":"尚未開始申購；競拍 12/11～12/15 投標、12/17 開標，不計分"},{"no":3,"name":"競拍超額倍數","value":"尚未開標","score":null,"max":2,"note":"尚未開始申購；競拍 12/11～12/15 投標、12/17 開標，不計分"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 554 張 ÷ 興櫃近 20 日日均量 16.3 張 = 33.9 天","score":null,"max":2,"note":"日均量 \u003c 100 張，只列參考、不計分；\u003c 50 張，興櫃價不可靠"},{"no":5,"name":"預估中籤率","value":"尚未開始申購","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"營業利益 +15.7%；EPS +16.5%（前三季 4.45）","score":1,"max":2,"note":"取較低者評分；0～20% 得 1 分。去年同期取自 MoneyDJ。"},{"no":7,"name":"本益比 vs 同業","value":"申購價 50 ÷ 前三季 EPS 4.45 = 11.2 倍；同業中位數 14.1（大學光 14.1、佳醫 18.4、醫影 12.3）","score":2,"max":2,"note":"不高於同業中位數；同業 P/E＝Yahoo 今日盤中價 ÷ 櫃買／證交所 115 年前三季 EPS（各同業最後成交時間 12:08～12:17）"},{"no":8,"name":"股利紀錄","value":"連續配息 2 年：113 年度只配股票股利 3.71 元；114 年度現金股利 5.0 元（盈餘 3.5＋資本公積 1.5，含資本公積配息），配發率 105%（配發總額 1.4 億 ÷ 淨利 1.3 億）；殖利率 5.0 ÷ 申購價 50 = 10.0%","score":1,"max":2,"note":"連續 1～2 年或配發率 \u003e 100% 得 1 分"},{"no":9,"name":"財務體質","value":"負債比 41.05%（負債 305 百萬 ÷ 資產 742 百萬，115 年第 3 季）；近 3 年（112～114 年度）EPS 4.05／4.12／5.06，無虧損","score":2,"max":2,"note":"櫃買興櫃財報（t187ap07）；近 3 年損益來自公開說明書／MoneyDJ／toalpha 等"},{"no":10,"name":"興櫃走勢","value":"現價 61 ÷ 近 20 日成交均價 63.51 − 1 = −3.96%","score":1,"max":2,"note":"均價＝成交金額÷成交股數，11/12～12/9"}],"trace":["基準級別：報酬率 +21.83% → 值得抽（一般）；報酬率 10～30% 標「一般」","輔助得分率 7/10（70.0%），≥ 70% → 不調整","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級；與輔助得分率 \u003c 40% 擇一，不重複降）","作者決定：尚無評論 → 不調整","最後建議：🟢 值得抽（一般）"],"suggestion":"🟢 值得抽（一般）","returnRate":"+21.83%","auxScore":"7/10（70.0%）","deductions":"扣1分：第 6 項，營業利益 +15.7%（EPS +16.5%）；第 8 項，股利只連續 2 年，114 年度配發率 105%；第 10 項，現價比 20 日均價低 3.96%","redFlags":"無"},{"stock":"7861 貝爾威勒","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 545 元（12/10 12:20 興櫃成交），價差 +95,070 元，報酬率 +21.13%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"得標加權均價 449.86 ÷ 實際承銷價 449.86 − 1 = 0.00%","score":1,"max":2,"note":"證交所競拍表，2026/12/09 開標；得標加權均價等於承銷價"},{"no":3,"name":"競拍超額倍數","value":"合格投標 6,690 張 ÷ 競拍 5,856 張 = 1.14 倍","score":0,"max":2,"note":"證交所競拍表"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 1,564 張 ÷ 興櫃近 20 日日均量 176.0 張 = 8.9 天","score":1,"max":2,"note":"興櫃歷史行情 11/12～12/9"},{"no":5,"name":"預估中籤率","value":"申購尚未截止（今天 14:00 截止），網站的暫計中籤率不採用","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"營業利益 +189.1%（前三季營業利益 2,918,988 千）","score":2,"max":2,"note":"成長 ≥ 20% 得 2 分。去年同期取自 MoneyDJ；今年前三季取自櫃買財報。"},{"no":7,"name":"本益比 vs 同業","value":"申購價 449.86 ÷ 前三季 EPS 34.61 = 13.0 倍；同業中位數 27（貿聯-KY 29.6、嘉澤 27、信邦 25）","score":2,"max":2,"note":"不高於同業中位數；作者 12/9 發文的同業前三季 P/E 表"},{"no":8,"name":"股利紀錄","value":"連續配息 2 年（113 年度 2.2 元、114 年度 5.4 元），114 年度配發率 32%；殖利率 5.4 ÷ 申購價 449.86 = 1.2%","score":1,"max":2,"note":"連續 1～2 年得 1 分；與作者「連續 2 年、合計 7.6 元」一致"},{"no":9,"name":"財務體質","value":"負債比 58.73%（負債 6,372 百萬 ÷ 資產 10,850 百萬，115 年第 3 季）；近 3 年（112～114 年度）EPS 4.31／5.84／18.01，無虧損","score":1,"max":2,"note":"櫃買興櫃財報（t187ap07）；近 3 年損益來自公開說明書／MoneyDJ／toalpha 等"},{"no":10,"name":"興櫃走勢","value":"現價 545 ÷ 近 20 日成交均價 657.21 − 1 = −17.07%","score":0,"max":2,"note":"均價＝成交金額÷成交股數，11/12～12/9"}],"trace":["基準級別：報酬率 +21.13% → 值得抽（一般）；報酬率 10～30% 標「一般」","輔助得分率 8/16（50.0%），40～69% → 不調整（扣分項列在表三）","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級；與輔助得分率 \u003c 40% 擇一，不重複降）","作者決定：不參加 → 再降一級","最後建議：🟠 可考慮"],"suggestion":"🟠 可考慮","returnRate":"+21.13%","auxScore":"8/16（50.0%）","deductions":"扣2分：第 3 項，超額認購 1.14 倍；第 10 項，現價比 20 日均價低 17.07%；扣1分：第 2 項，得標加權均價等於承銷價（溢價 0%）；第 4 項，承銷量約 8.9 天興櫃量；第 8 項，股利只連續 2 年；第 9 項，負債比 58.73%","redFlags":"無"},{"stock":"7874 禾碩康-KY","items":[{"no":1,"name":"報酬率（主軸）","value":"查無現價（櫃買興櫃行情表、Yahoo 都沒有 7874），無法計算報酬率","score":null,"max":2,"note":"只決定基準級別；沒有現價就無法判斷"},{"no":2,"name":"競拍溢價","value":"尚未開標","score":null,"max":2,"note":"競拍 12/11 開標（2,475 張、最低投標價 89.84），不計分"},{"no":3,"name":"競拍超額倍數","value":"尚未開標","score":null,"max":2,"note":"競拍 12/11 開標，不計分"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 727 張；沒有興櫃行情，無法算天數","score":null,"max":2,"note":"查無興櫃量，不計分"},{"no":5,"name":"預估中籤率","value":"申購到 12/14 才截止","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"新聞報導前三季 EPS 7.42 元；去年同期與營業利益年增率今天沒有查到","score":null,"max":2,"note":"查無去年同期數字，不計分（EPS 來源：三立新聞網、TVBS 報導，非財報原表）"},{"no":7,"name":"本益比 vs 同業","value":"申購價 115 ÷ 前三季 EPS 7.42 = 15.5 倍；同業今天沒有查","score":null,"max":2,"note":"未取得同業本益比，不計分"},{"no":8,"name":"股利紀錄","value":"今天沒有查到股利紀錄","score":null,"max":2,"note":"查無，不計分"},{"no":9,"name":"財務體質","value":"今天沒有查到最近一期負債比與近 3 年損益","score":null,"max":2,"note":"查無（非興櫃公司，不在櫃買興櫃財報表內），不計分"},{"no":10,"name":"興櫃走勢","value":"沒有興櫃行情","score":null,"max":2,"note":"不適用，不計分"}],"trace":["基準級別：查無現價，無法計算報酬率 → 無法判斷","輔助得分率：可評分項目不足 → 無法評分","紅旗檢查：未能檢查（競拍 12/11 才開標，負債比與 EPS 今天沒有查到）","作者決定：尚無評論 → 不調整","最後建議：無法判斷"],"suggestion":"無法判斷","returnRate":"查無","auxScore":"無法評分","deductions":"—","redFlags":"—"}]},{"date":"2026-12-09","label":"2026/12/09","weekday":"週三","rows":[{"stock":"7872 登豐","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 37.25 元，報酬率 +96.57%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"待開標（12/9 10:00 開標，報告時未開標）","score":null,"max":2,"note":"尚未開標，不計分"},{"no":3,"name":"競拍超額倍數","value":"待開標（12/9 10:00 開標，報告時未開標）","score":null,"max":2,"note":"尚未開標，不計分"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 607 張 ÷ 興櫃近 20 日日均量 51.0 張 = 11.9 天","score":null,"max":2,"note":"日均量 \u003c 100 張，只列參考、不計分"},{"no":5,"name":"預估中籤率","value":"申購尚未截止（12/10 14:00 截止），網站的暫計數字不採用","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"營業利益 −5.6%；EPS +56%（前三季 1.92，去年同期 1.23）","score":0,"max":2,"note":"取較低者評分；EPS 增長主要來自業外（營業利益是衰退）"},{"no":7,"name":"本益比 vs 同業","value":"申購價 18.88 ÷ 前三季 EPS 1.92 = 9.8 倍；同業明細原始數值當日未留存","score":2,"max":2,"note":"得分由已發布的輔助得分率反推"},{"no":8,"name":"股利紀錄","value":"連續 2 年配股利（12/9 扣分項）；作者 12/10 發文：合計 2.5 元","score":1,"max":2,"note":"連續 1～2 年得 1 分"},{"no":9,"name":"財務體質","value":"負債比 17.12%（負債 125 百萬 ÷ 資產 730 百萬，115 年第 3 季）","score":2,"max":2,"note":"櫃買興櫃財報；近 3 年是否虧損的檢查結果沿用已發布得分"},{"no":10,"name":"興櫃走勢","value":"現價 37.25 ÷ 近 20 日成交均價 34.37 − 1 = +8.37%","score":2,"max":2,"note":"均價＝成交金額÷成交股數，11/11～12/8"}],"trace":["基準級別：報酬率 +96.57% → 值得抽（強）；報酬率 ≥ 30% 標「強」","輔助得分率 7/10（70.0%），≥ 70% → 不調整","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級）","作者決定：尚無評論 → 不調整","最後建議：🟢 值得抽（強）"],"suggestion":"🟢 值得抽（強）","returnRate":"+96.57%","auxScore":"7/10（70.0%）","deductions":"扣2分：第 6 項，營業利益 −5.6%，EPS +56% 主要來自業外；扣1分：第 8 項，股利只連續 2 年","redFlags":"無"},{"stock":"4565 宏偉","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 96 元，報酬率 +33.20%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"待開標（12/9 10:00 開標，報告時未開標）","score":null,"max":2,"note":"尚未開標，不計分"},{"no":3,"name":"競拍超額倍數","value":"待開標（12/9 10:00 開標，報告時未開標）","score":null,"max":2,"note":"尚未開標，不計分"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 1,449 張 ÷ 興櫃近 20 日日均量 119.7 張 = 12.1 天","score":1,"max":2,"note":"興櫃歷史行情 11/11～12/8"},{"no":5,"name":"預估中籤率","value":"申購尚未截止（12/10 14:00 截止），網站的暫計數字不採用","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"營業利益 +40.0%；EPS +72.6%","score":2,"max":2,"note":"取較低者評分；成長 ≥ 20% 得 2 分"},{"no":7,"name":"本益比 vs 同業","value":"申購價 72 ÷ 前三季 EPS 8.39 = 8.6 倍；同業明細原始數值當日未留存","score":2,"max":2,"note":"得分由已發布的輔助得分率反推"},{"no":8,"name":"股利紀錄","value":"作者 12/10 發文：連續 10 年配股利，合計 40.5 元","score":2,"max":2,"note":"連續 ≥ 3 年"},{"no":9,"name":"財務體質","value":"負債比 43.01%（負債 1,734 百萬 ÷ 資產 4,032 百萬，115 年第 3 季）","score":2,"max":2,"note":"櫃買興櫃財報；近 3 年是否虧損的檢查結果沿用已發布得分"},{"no":10,"name":"興櫃走勢","value":"現價 96 ÷ 近 20 日成交均價 103.09 − 1 = −6.88%","score":1,"max":2,"note":"均價＝成交金額÷成交股數，11/11～12/8"}],"trace":["基準級別：報酬率 +33.20% → 值得抽（強）；報酬率 ≥ 30% 標「強」","輔助得分率 10/12（83.3%），≥ 70% → 不調整","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級）","作者決定：尚無評論 → 不調整","最後建議：🟢 值得抽（強）"],"suggestion":"🟢 值得抽（強）","returnRate":"+33.20%","auxScore":"10/12（83.3%）","deductions":"扣1分：第 4 項，承銷量約 12.1 天興櫃量；第 10 項，現價比 20 日均價低 6.88%","redFlags":"無"},{"stock":"7801 華芸科技","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 59.2 元，報酬率 +30.77%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"待開標（12/9 10:00 開標，報告時未開標）","score":null,"max":2,"note":"尚未開標，不計分"},{"no":3,"name":"競拍超額倍數","value":"待開標（12/9 10:00 開標，報告時未開標）","score":null,"max":2,"note":"尚未開標，不計分"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 525 張 ÷ 興櫃近 20 日日均量 55.7 張 = 9.4 天","score":null,"max":2,"note":"日均量 \u003c 100 張，只列參考、不計分"},{"no":5,"name":"預估中籤率","value":"申購尚未截止（12/10 14:00 截止），網站的暫計數字不採用","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"EPS −61.5%；營業利益 −62.2%","score":0,"max":2,"note":"取較低者評分；衰退得 0 分"},{"no":7,"name":"本益比 vs 同業","value":"申購價 45.2 ÷ 前三季 EPS 1.82 = 24.8 倍；同業是記憶體廠，前三季 P/E 只有 2.7～5.1 倍","score":null,"max":2,"note":"同業失真，不計分（12/10 起改用作者的 NAS 同業）"},{"no":8,"name":"股利紀錄","value":"作者 12/10 發文：連續 3 年配股利，合計 19.4 元","score":2,"max":2,"note":"連續 ≥ 3 年"},{"no":9,"name":"財務體質","value":"負債比 31.54%（負債 125 百萬 ÷ 資產 395 百萬，115 年第 3 季）","score":2,"max":2,"note":"櫃買興櫃財報；近 3 年是否虧損的檢查結果沿用已發布得分"},{"no":10,"name":"興櫃走勢","value":"現價 59.2 ÷ 近 20 日成交均價 63.82 − 1 = −7.25%","score":1,"max":2,"note":"均價＝成交金額÷成交股數，11/11～12/8"}],"trace":["基準級別：報酬率 +30.77% → 值得抽（強）；報酬率 ≥ 30% 標「強」","輔助得分率 5/8（62.5%），40～69% → 不調整（扣分項列在表三）","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級）","作者決定：尚無評論 → 不調整","最後建議：🟢 值得抽（強）"],"suggestion":"🟢 值得抽（強）","returnRate":"+30.77%","auxScore":"5/8（62.5%）","deductions":"扣2分：第 6 項，EPS −61.5%、營業利益 −62.2%；扣1分：第 10 項，現價比 20 日均價低 7.25%","redFlags":"無"},{"stock":"7843 英柏得","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 57.4 元，報酬率 +27.36%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"待開標（12/9 10:00 開標，報告時未開標）","score":null,"max":2,"note":"尚未開標，不計分"},{"no":3,"name":"競拍超額倍數","value":"待開標（12/9 10:00 開標，報告時未開標）","score":null,"max":2,"note":"尚未開標，不計分"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 563 張 ÷ 興櫃近 20 日日均量 51.0 張 = 11.0 天","score":null,"max":2,"note":"日均量 \u003c 100 張，只列參考、不計分"},{"no":5,"name":"預估中籤率","value":"申購尚未截止（12/10 14:00 截止），網站的暫計數字不採用","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"去年同期虧損，改以營業利益判斷（低基期）；今年前三季 EPS 8.21","score":2,"max":2,"note":"得分由已發布的輔助得分率反推；營業利益年增率原始數值當日未留存"},{"no":7,"name":"本益比 vs 同業","value":"申購價 45 ÷ 前三季 EPS 8.21 = 5.5 倍；同業是記憶體廠，前三季 P/E 只有 2.7～5.1 倍","score":null,"max":2,"note":"同業失真，不計分"},{"no":8,"name":"股利紀錄","value":"連續 2 年配股利，0.5 元","score":1,"max":2,"note":"連續 1～2 年得 1 分"},{"no":9,"name":"財務體質","value":"負債比 25.56%（負債 280 百萬 ÷ 資產 1,095 百萬，115 年第 3 季）","score":2,"max":2,"note":"櫃買興櫃財報；近 3 年是否虧損的檢查結果沿用已發布得分"},{"no":10,"name":"興櫃走勢","value":"現價 57.4 ÷ 近 20 日成交均價 65.19 − 1 = −11.94%","score":0,"max":2,"note":"均價＝成交金額÷成交股數，11/11～12/8"}],"trace":["基準級別：報酬率 +27.36% → 值得抽（一般）；報酬率 10～30% 標「一般」","輔助得分率 5/8（62.5%），40～69% → 不調整（扣分項列在表三）","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級）","作者決定：尚無評論 → 不調整","最後建議：🟢 值得抽（一般）"],"suggestion":"🟢 值得抽（一般）","returnRate":"+27.36%","auxScore":"5/8（62.5%）","deductions":"扣2分：第 10 項，現價比 20 日均價低 11.94%；扣1分：第 8 項，股利只連續 2 年、0.5 元","redFlags":"無"},{"stock":"8058 耐特","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 72.3 元，報酬率 +20.76%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"得標加權均價 62.25 ÷ 實際承銷價 59.8 − 1 = +4.10%","score":2,"max":2,"note":"證交所競拍表，2026/12/08 開標"},{"no":3,"name":"競拍超額倍數","value":"合格投標 18,231 張 ÷ 競拍 4,896 張 = 3.72 倍","score":2,"max":2,"note":"證交所競拍表"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 1,224 張 ÷ 興櫃近 20 日日均量 243.7 張 = 5.0 天","score":2,"max":2,"note":"興櫃歷史行情 11/11～12/8"},{"no":5,"name":"預估中籤率","value":"申購今天 14:00 截止，報告時尚未截止，網站的暫計數字不採用","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"營業利益 +68.2%；EPS +99.2%","score":2,"max":2,"note":"取較低者評分；成長 ≥ 20% 得 2 分"},{"no":7,"name":"本益比 vs 同業","value":"申購價 59.8 ÷ 前三季 EPS 2.53 = 23.64 倍；同業中位數 13.02（鼎基 13.02、頌勝 42.75、晉倫 12.20）","score":0,"max":2,"note":"是中位數的 1.82 倍，超過 1.5 倍得 0 分"},{"no":8,"name":"股利紀錄","value":"作者：連續 2 年配股利，合計 3.3 元","score":2,"max":2,"note":"已發布得分為 2；與作者寫的「連續 2 年」（依規則應得 1 分）不一致，原始依據當日未留存，未更動已發布分數"},{"no":9,"name":"財務體質","value":"負債比 46.39%（負債 1,481 百萬 ÷ 資產 3,192 百萬，115 年第 3 季）","score":2,"max":2,"note":"櫃買興櫃財報；近 3 年是否虧損的檢查結果沿用已發布得分"},{"no":10,"name":"興櫃走勢","value":"現價 72.3 ÷ 近 20 日成交均價 74.74 − 1 = −3.26%","score":1,"max":2,"note":"均價＝成交金額÷成交股數，11/11～12/8"}],"trace":["基準級別：報酬率 +20.76% → 值得抽（一般）；報酬率 10～30% 標「一般」","輔助得分率 13/16（81.3%），≥ 70% → 不調整","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級）","作者決定：參加 → 不調整","最後建議：🟢 值得抽（一般）"],"suggestion":"🟢 值得抽（一般）","returnRate":"+20.76%","auxScore":"13/16（81.3%）","deductions":"扣2分：第 7 項，本益比 23.64，是同業中位數 13.02 的 1.82 倍；扣1分：第 10 項，現價比 20 日均價低 3.26%","redFlags":"無"},{"stock":"7901 大大寬頻","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 71.1 元，報酬率 +16.90%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"待開標（12/9 10:00 開標，報告時未開標）","score":null,"max":2,"note":"尚未開標，不計分"},{"no":3,"name":"競拍超額倍數","value":"待開標（12/9 10:00 開標，報告時未開標）","score":null,"max":2,"note":"尚未開標，不計分"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 1,380 張 ÷ 興櫃近 20 日日均量 156.1 張 = 8.8 天","score":1,"max":2,"note":"興櫃歷史行情 11/11～12/8"},{"no":5,"name":"預估中籤率","value":"申購尚未截止（12/10 14:00 截止），網站的暫計數字不採用","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"營業利益 +4.1%；歸屬母公司綜合損益 +22.5%；報表 EPS 由去年同期 9.23 降到 3.74","score":1,"max":2,"note":"EPS 下降推算是股數增加造成（未確認），沿用營業利益評分；0～20% 得 1 分"},{"no":7,"name":"本益比 vs 同業","value":"申購價 60.75 ÷ 前三季 EPS 3.74 = 16.2 倍；同業明細原始數值當日未留存","score":2,"max":2,"note":"得分由已發布的輔助得分率反推"},{"no":8,"name":"股利紀錄","value":"作者 12/10 發文：今年發放現金股利 3.8 元","score":2,"max":2,"note":"得分由已發布的輔助得分率反推；連續年數原始數值當日未留存"},{"no":9,"name":"財務體質","value":"負債比 11.90%（負債 372 百萬 ÷ 資產 3,122 百萬，115 年第 3 季）","score":2,"max":2,"note":"櫃買興櫃財報；近 3 年是否虧損的檢查結果沿用已發布得分"},{"no":10,"name":"興櫃走勢","value":"現價 71.1 ÷ 近 20 日成交均價 70.39 − 1 = +1.01%","score":2,"max":2,"note":"均價＝成交金額÷成交股數，11/11～12/8"}],"trace":["基準級別：報酬率 +16.90% → 值得抽（一般）；報酬率 10～30% 標「一般」","輔助得分率 10/12（83.3%），≥ 70% → 不調整","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級）","作者決定：尚無評論 → 不調整","最後建議：🟢 值得抽（一般）"],"suggestion":"🟢 值得抽（一般）","returnRate":"+16.90%","auxScore":"10/12（83.3%）","deductions":"扣1分：第 4 項，承銷量約 8.8 天興櫃量；第 6 項，營業利益只成長 4.1%","redFlags":"無"},{"stock":"7861 貝爾威勒","items":[{"no":1,"name":"報酬率（主軸）","value":"現價 554 元，報酬率 +4.12%","score":null,"max":2,"note":"只決定基準級別（\u003e10% 值得抽、0～10% 可考慮、負報酬不建議），不算入輔助得分率"},{"no":2,"name":"競拍溢價","value":"待開標（12/9 10:00 開標，報告時未開標）","score":null,"max":2,"note":"尚未開標，不計分"},{"no":3,"name":"競拍超額倍數","value":"待開標（12/9 10:00 開標，報告時未開標）","score":null,"max":2,"note":"尚未開標，不計分"},{"no":4,"name":"承銷量對興櫃量","value":"公開申購 1,564 張 ÷ 興櫃近 20 日日均量 165.5 張 = 9.4 天","score":1,"max":2,"note":"興櫃歷史行情 11/11～12/8"},{"no":5,"name":"預估中籤率","value":"申購尚未截止（12/10 14:00 截止），網站的暫計數字不採用","score":null,"max":2,"note":"截止後才有正式中籤率"},{"no":6,"name":"獲利趨勢（本業＋EPS）","value":"營業利益 +189.1%","score":2,"max":2,"note":"成長 ≥ 20% 得 2 分"},{"no":7,"name":"本益比 vs 同業","value":"申購價 532 ÷ 前三季 EPS 34.61 = 15.4 倍；同業明細原始數值當日未留存","score":2,"max":2,"note":"得分由已發布的輔助得分率反推"},{"no":8,"name":"股利紀錄","value":"連續 2 年配股利（12/9 扣分項）；作者 12/10 發文：合計 7.6 元","score":1,"max":2,"note":"連續 1～2 年得 1 分"},{"no":9,"name":"財務體質","value":"負債比 58.73%（負債 6,372 百萬 ÷ 資產 10,850 百萬，115 年第 3 季）","score":1,"max":2,"note":"櫃買興櫃財報；近 3 年是否虧損的檢查結果沿用已發布得分"},{"no":10,"name":"興櫃走勢","value":"現價 554 ÷ 近 20 日成交均價 674.48 − 1 = −17.86%","score":0,"max":2,"note":"均價＝成交金額÷成交股數，11/11～12/8"}],"trace":["基準級別：報酬率 +4.12% → 可考慮；報酬率 0～10%","輔助得分率 7/12（58.3%），40～69% → 不調整（扣分項列在表三）","紅旗檢查：無（紅旗：競拍加權均價低於申購價、負債比 \u003e 65%、近一年 EPS 為負，任一項成立就降一級）","作者決定：尚無評論 → 不調整","最後建議：🟠 可考慮"],"suggestion":"🟠 可考慮","returnRate":"+4.12%","auxScore":"7/12（58.3%）","deductions":"扣2分：第 10 項，現價比 20 日均價低 17.86%；扣1分：第 4 項，承銷量約 9.4 天興櫃量；第 8 項，股利只連續 2 年；第 9 項，負債比 58.73%","redFlags":"無"},{"stock":"7874 禾碩康-KY","suggestion":"無法判斷","returnRate":"查無","auxScore":"無法評分","deductions":"—","redFlags":"—"}]}]</script>
+<script>
+(function () {
+  "use strict";
+  var REPORTS = JSON.parse(document.getElementById("reportData").textContent);
+  var sel = document.getElementById("dateSel");
+  var tbody = document.querySelector("#t3 tbody");
+  var detail = document.getElementById("detail");
+  var current = 0;
+  var openRow = -1;
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function suggestionTone(s) {
+    s = s || "";
+    if (s.indexOf("🔴") >= 0 || s.indexOf("不建議") >= 0) return "t-red";
+    if (s.indexOf("🟠") >= 0 || s.indexOf("可考慮") >= 0) return "t-orange";
+    if (s.indexOf("🟢") >= 0 || s.indexOf("值得抽") >= 0) return "t-green";
+    return "t-grey";
+  }
+  function returnTone(s) {
+    s = s || "";
+    if (/[−\-]\s*\d/.test(s)) return "t-red";
+    if (/\+\s*\d/.test(s)) return "t-green";
+    return "t-grey";
+  }
+  function auxTone(s) {
+    var m = (s || "").match(/（\s*([\d.]+)\s*%\s*）/);
+    if (!m) return "";
+    var p = parseFloat(m[1]);
+    if (p >= 70) return "t-green";
+    if (p >= 40) return "t-orange";
+    return "t-red";
+  }
+  function redFlagTone(s) {
+    var t = (s || "").trim();
+    return (t === "無" || t === "—" || t === "") ? "t-grey" : "t-red";
+  }
+  function scoreTone(score, max) {
+    if (score === null || score === undefined) return "t-grey";
+    if (score >= max) return "t-green";
+    if (score <= 0) return "t-red";
+    return "t-orange";
+  }
+  function scoreLabel(it) {
+    return (it.score === null || it.score === undefined) ? "不計分" : it.score + "/" + it.max;
+  }
+  function dateFromHash() {
+    var h = decodeURIComponent((location.hash || "").replace(/^#/, "")).trim();
+    var m = h.match(/(\d{4}-\d{2}-\d{2})/);
+    if (!m) return -1;
+    for (var i = 0; i < REPORTS.length; i++) if (REPORTS[i].date === m[1]) return i;
+    return -1;
+  }
+  function closeDetail() {
+    openRow = -1;
+    detail.hidden = true;
+    detail.innerHTML = "";
+    var btns = tbody.querySelectorAll("button.aux.active");
+    for (var i = 0; i < btns.length; i++) btns[i].classList.remove("active");
+  }
+  function showDetail(idx) {
+    var rep = REPORTS[current];
+    var row = rep.rows[idx];
+    var btns = tbody.querySelectorAll("button.aux");
+    for (var b = 0; b < btns.length; b++) btns[b].classList.toggle("active", Number(btns[b].dataset.row) === idx);
+    openRow = idx;
+    var out = [];
+    out.push('<div class="detail-head"><h3>逐項評分　' + esc(row.stock) + '（' + esc(rep.label) + '）</h3>' +
+             '<button type="button" class="close" id="closeDetail">關閉</button></div>');
+    out.push('<div class="detail-meta">' +
+             '<span class="pill ' + suggestionTone(row.suggestion) + '">' + esc(row.suggestion) + '</span>' +
+             '<span class="' + returnTone(row.returnRate) + '">報酬率 ' + esc(row.returnRate) + '</span>' +
+             '<span class="' + (auxTone(row.auxScore) || "t-grey") + '">輔助得分率 ' + esc(row.auxScore) + '</span>' +
+             '</div>');
+    var items = row.items || [];
+    if (!items.length) {
+      out.push('<p>這天的報告沒有存逐項明細。</p>');
+    } else {
+      out.push('<div class="scroll"><table><thead><tr><th>項目</th><th>數據</th><th>得分</th><th>說明</th></tr></thead><tbody>');
+      var got = 0, full = 0;
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        if (it.no >= 2 && it.score !== null && it.score !== undefined) { got += it.score; full += it.max; }
+        out.push('<tr><td>第 ' + esc(it.no) + ' 項　' + esc(it.name) + '</td>' +
+                 '<td class="wrap-data">' + esc(it.value) + '</td>' +
+                 '<td class="score ' + scoreTone(it.score, it.max) + '">' + esc(scoreLabel(it)) + '</td>' +
+                 '<td class="wrap-note">' + esc(it.note || "") + '</td></tr>');
+      }
+      out.push('</tbody></table></div>');
+      if (full > 0) {
+        out.push('<div class="sum">第 2～10 項可評分的加總：' + got + '/' + full + '（' + (got / full * 100).toFixed(1) + '%）。得分：滿分綠、1 分橘、0 分紅、不計分灰。</div>');
+      } else {
+        out.push('<div class="sum">第 2～10 項可評分的加總：0/0（無可評分項目）。</div>');
+      }
+      var trace = row.trace || [];
+      if (trace.length) {
+        out.push('<div class="trace-title">結論怎麼來的</div><ul class="trace">');
+        for (var t = 0; t < trace.length; t++) out.push('<li>' + esc(trace[t]) + '</li>');
+        out.push('</ul>');
+      }
+    }
+    detail.innerHTML = out.join("");
+    detail.hidden = false;
+    document.getElementById("closeDetail").addEventListener("click", closeDetail);
+  }
+  function renderTable() {
+    var rep = REPORTS[current];
+    closeDetail();
+    var html = [];
+    for (var i = 0; i < rep.rows.length; i++) {
+      var r = rep.rows[i];
+      html.push('<tr>' +
+        '<td>' + esc(r.stock) + '</td>' +
+        '<td class="' + suggestionTone(r.suggestion) + '">' + esc(r.suggestion) + '</td>' +
+        '<td class="num ' + returnTone(r.returnRate) + '">' + esc(r.returnRate) + '</td>' +
+        '<td class="num"><button type="button" class="aux" data-row="' + i + '" title="點一下看這一檔的逐項評分">' + esc(r.auxScore) + '</button></td>' +
+        '<td class="wrap">' + esc(r.deductions) + '</td>' +
+        '<td class="' + redFlagTone(r.redFlags) + '">' + esc(r.redFlags) + '</td>' +
+        '</tr>');
+    }
+    tbody.innerHTML = html.join("");
+    document.getElementById("tableTitle").textContent = "表三　自建評分　" + rep.label + "（" + rep.weekday + "）";
+    document.getElementById("footDate").textContent = "資料日期：" + rep.label + "（" + rep.weekday + "）";
+    sel.value = String(current);
+  }
+  function selectDate(i, updateHash) {
+    if (i < 0 || i >= REPORTS.length) i = 0;
+    current = i;
+    renderTable();
+    if (updateHash && history.replaceState) history.replaceState(null, "", "#" + REPORTS[current].date);
+  }
+
+  for (var i = 0; i < REPORTS.length; i++) {
+    var o = document.createElement("option");
+    o.value = String(i);
+    o.textContent = REPORTS[i].label + "（" + REPORTS[i].weekday + "）";
+    sel.appendChild(o);
+  }
+  sel.addEventListener("change", function () { selectDate(Number(sel.value), true); });
+  tbody.addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("button.aux") : null;
+    if (!btn) return;
+    var idx = Number(btn.dataset.row);
+    if (openRow === idx) { closeDetail(); return; }
+    showDetail(idx);
+  });
+  window.addEventListener("hashchange", function () {
+    var i = dateFromHash();
+    if (i >= 0 && i !== current) selectDate(i, false);
+  });
+  var fromHash = dateFromHash();
+  selectDate(fromHash >= 0 ? fromHash : 0, false);
+})();
+</script>
+</body>
+</html>
